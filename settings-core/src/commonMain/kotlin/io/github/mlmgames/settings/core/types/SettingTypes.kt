@@ -27,6 +27,9 @@ object TextInput : SettingTypeMarker
 /** Time picker (stores minutes from midnight as Int) */
 object TimePickerType : SettingTypeMarker
 
+/** Multiple selection from an options list (stores Set<String> or List<String>) */
+object MultiSelect : SettingTypeMarker
+
 object SettingTypes {
     private val builtInTypes: Set<KClass<*>> = setOf(
         Toggle::class,
@@ -35,6 +38,7 @@ object SettingTypes {
         Button::class,
         TextInput::class,
         TimePickerType::class,
+        MultiSelect::class,
     )
 
     fun isBuiltIn(type: KClass<*>): Boolean = type in builtInTypes

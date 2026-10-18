@@ -10,6 +10,7 @@ object SettingsTextKeys {
     const val OK = "settings_ok"
     const val APPLY = "settings_apply"
     const val SELECT = "settings_select"
+    const val SELECT_ALL = "settings_select_all"
     const val RUN = "settings_run"
     const val RUN_ACTION = "settings_run_action"
     const val RUN_ACTION_MESSAGE = "settings_run_action_message"

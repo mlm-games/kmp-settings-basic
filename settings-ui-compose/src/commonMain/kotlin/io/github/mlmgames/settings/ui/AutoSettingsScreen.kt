@@ -20,6 +20,7 @@ import io.github.mlmgames.settings.core.resources.getStringOrDefault
 import io.github.mlmgames.settings.core.resources.resolveString
 import io.github.mlmgames.settings.core.types.Button
 import io.github.mlmgames.settings.core.types.Dropdown
+import io.github.mlmgames.settings.core.types.MultiSelect
 import io.github.mlmgames.settings.core.types.Slider
 import io.github.mlmgames.settings.core.types.TextInput
 import io.github.mlmgames.settings.core.types.TimePickerType
@@ -347,6 +348,12 @@ fun <T> AutoSettingsScreen(
                 val value = readFieldValue(resolved)
                 value is Int || value == null && canWriteNull(resolved)
             }
+            DialogKind.MULTISELECT -> {
+                val meta = resolved.meta
+                meta != null &&
+                    readMultiSelectValues(resolved, currentValue) != null &&
+                    resolveMultiSelectOptions(resolved, meta, currentStringProvider) != null
+            }
         }
         if (
             dialogKind == null ||
@@ -603,6 +610,39 @@ fun <T> AutoSettingsScreen(
                                                     }
                                                 }
 
+                                                MultiSelect::class -> {
+                                                    val selected = readMultiSelectValues(field, currentValue)
+                                                    val options = resolveMultiSelectOptions(
+                                                        field,
+                                                        meta,
+                                                        currentStringProvider,
+                                                    )
+                                                    if (selected != null && options != null) {
+                                                        val subtitle = options.labels
+                                                            .filterIndexed { index, _ -> options.values[index] in selected }
+                                                            .joinToString(", ")
+                                                            .ifBlank {
+                                                                safeText(
+                                                                    currentStringProvider,
+                                                                    SettingsTextKeys.NOT_SET,
+                                                                    "(not set)",
+                                                                )
+                                                            }
+                                                        SettingsItem(
+                                                            title = title,
+                                                            subtitle = subtitle,
+                                                            description = description,
+                                                            enabled = enabled,
+                                                            onClick = {
+                                                                openDialog(field, DialogKind.MULTISELECT)
+                                                            },
+                                                            status = status,
+                                                        )
+                                                    } else {
+                                                        UnsupportedSettingRow(title, description)
+                                                    }
+                                                }
+
                                                 else -> UnsupportedSettingRow(title, description)
                                             }
                                         }
@@ -778,6 +818,25 @@ fun <T> AutoSettingsScreen(
         }
     }
 
+    if (dialogKind == DialogKind.MULTISELECT && field?.meta != null) {
+        val meta = field.meta!!
+        val selected = readMultiSelectValues(field, currentValue)
+        val options = resolveMultiSelectOptions(field, meta, currentStringProvider)
+        if (selected != null && options != null) {
+            MultiSelectSettingDialog(
+                title = safeResolvedTitle(meta, currentStringProvider),
+                values = options.values,
+                labels = options.labels,
+                selected = selected,
+                onDismiss = closeDialogs,
+                onConfirm = { next ->
+                    handleSetValue(field, writeMultiSelectValues(field, currentValue, next))
+                    closeDialogs()
+                },
+            )
+        }
+    }
+
     pendingConfirmation?.let { pending ->
         SettingConfirmationDialog(
             config = pending.config,
@@ -870,6 +929,7 @@ private enum class DialogKind {
     SLIDER,
     TEXT,
     TIME,
+    MULTISELECT,
 }
 
 private data class PendingConfirmation<T>(
@@ -979,6 +1039,59 @@ private fun <T> supportsDropdown(
     } catch (_: RuntimeException) {
         false
     }
+}
+
+internal fun <T> readMultiSelectValues(
+    field: SettingField<T, *>,
+    model: T,
+): Set<String>? = try {
+    when (val raw = field.get(model)) {
+        is Set<*> -> raw.filterIsInstance<String>().toSet()
+        is List<*> -> raw.filterIsInstance<String>().toSet()
+        else -> null
+    }
+} catch (_: RuntimeException) {
+    null
+}
+
+internal fun <T> writeMultiSelectValues(
+    field: SettingField<T, *>,
+    model: T,
+    selected: Set<String>,
+): Any = try {
+    if (field.get(model) is List<*>) selected.toList() else selected
+} catch (_: RuntimeException) {
+    selected
+}
+
+internal data class MultiSelectOptions(val values: List<String>, val labels: List<String>)
+
+internal fun resolveMultiSelectOptions(
+    field: SettingField<*, *>,
+    meta: SettingMeta,
+    provider: StringResourceProvider,
+): MultiSelectOptions? {
+    val fieldOptions = try {
+        field.getDropdownOptions(provider)
+    } catch (_: RuntimeException) {
+        null
+    }
+    val declaredOptions = meta.options
+    val resolvedOptions = try {
+        meta.resolvedOptions(provider).orEmpty()
+    } catch (_: RuntimeException) {
+        emptyList()
+    }
+
+    val values = if (declaredOptions.isNotEmpty()) declaredOptions else fieldOptions.orEmpty()
+    if (values.isEmpty()) return null
+
+    val labels = when {
+        resolvedOptions.size == values.size -> resolvedOptions
+        fieldOptions != null && fieldOptions.size == values.size -> fieldOptions
+        else -> values
+    }
+    return MultiSelectOptions(values, labels)
 }
 
 private fun <T> supportsSlider(

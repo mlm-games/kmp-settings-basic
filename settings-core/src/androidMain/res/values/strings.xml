@@ -9,6 +9,7 @@
     <string name="settings_ok">OK</string>
     <string name="settings_apply">Apply</string>
     <string name="settings_select">Select</string>
+    <string name="settings_select_all">Select all</string>
     <string name="settings_run">Run</string>
     <string name="settings_run_action">Run action</string>
     <string name="settings_run_action_message">Run %1$s?</string>
