@@ -51,6 +51,13 @@ annotation class Setting(
     /** Property name this setting depends on. Setting is disabled when dependency is false. */
     val dependsOn: String = "",
 
+    /**
+     * Value the [dependsOn] property must equal for this setting to be enabled.
+     * Compared against the enum entry name, or `toString()` for other kinds.
+     * Blank keeps the truthiness rule.
+     */
+    val dependsOnValue: String = "",
+
     /** String resource ID for localized title */
     val titleRes: Int = 0,
 

@@ -77,6 +77,9 @@ interface SettingsSchema<T> {
         @Suppress("UNCHECKED_CAST")
         val value = (depField as SettingField<T, Any?>).get(model)
 
+        val expected = meta.dependsOnValue
+        if (expected.isNotBlank()) return dependencyValue(value) == expected
+
         return when (value) {
             is Boolean -> value
             is Int -> value != 0
@@ -90,6 +93,12 @@ interface SettingsSchema<T> {
             null -> false
             else -> true
         }
+    }
+
+    private fun dependencyValue(value: Any?): String = when (value) {
+        null -> "null"
+        is Enum<*> -> value.name
+        else -> value.toString()
     }
 
     /** Get fields that can be reset (excludes non-persisted placeholders and noReset). */

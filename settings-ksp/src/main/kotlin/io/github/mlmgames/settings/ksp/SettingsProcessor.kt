@@ -222,6 +222,7 @@ class SettingsProcessor(
         val uiKind: UiKind,
         val key: String,
         val dependsOn: String,
+        val dependsOnValue: String,
         val min: Float,
         val max: Float,
         val step: Float,
@@ -948,6 +949,7 @@ class SettingsProcessor(
         val descriptionKey = annotation.argument("descriptionKey")?.stringValue() ?: ""
         val key = keyFor(property, AnnotationKind.SETTING)
         val dependsOn = annotation.argument("dependsOn")?.stringValue() ?: ""
+        val dependsOnValue = annotation.argument("dependsOnValue")?.stringValue() ?: ""
         val min = annotation.argument("min")?.floatValue() ?: 0f
         val max = annotation.argument("max")?.floatValue() ?: 100f
         val step = annotation.argument("step")?.floatValue() ?: 1f
@@ -981,6 +983,7 @@ class SettingsProcessor(
             uiKind = uiKind,
             key = key,
             dependsOn = dependsOn,
+            dependsOnValue = dependsOnValue,
             min = min,
             max = max,
             step = step,
@@ -1316,7 +1319,13 @@ class SettingsProcessor(
             val name = property.simpleName.asString()
             val setting = property.getAnnotation(SETTING_ANNOTATION) ?: continue
             val dependency = setting.argument("dependsOn")?.stringValue() ?: ""
-            if (dependency.isBlank()) continue
+            val dependencyValue = setting.argument("dependsOnValue")?.stringValue() ?: ""
+            if (dependency.isBlank()) {
+                if (dependencyValue.isNotBlank()) {
+                    diagnostics.error("dependsOnValue requires a dependsOn target (field '$name')", property)
+                }
+                continue
+            }
             if (dependency == name) {
                 diagnostics.error("dependsOn must not reference itself: '$name'", property)
                 continue
@@ -1798,6 +1807,7 @@ class SettingsProcessor(
         .add("enumTypeName = %L,\n", plan.enumTypeName?.let { CodeBlock.of("%S", it) } ?: CodeBlock.of("null"))
         .add("key = %S,\n", config.key)
         .add("dependsOn = %S,\n", config.dependsOn)
+        .add("dependsOnValue = %S,\n", config.dependsOnValue)
         .add("min = %Lf,\n", config.min)
         .add("max = %Lf,\n", config.max)
         .add("step = %Lf,\n", config.step)

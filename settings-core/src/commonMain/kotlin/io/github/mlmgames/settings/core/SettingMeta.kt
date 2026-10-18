@@ -49,6 +49,7 @@ data class SettingMeta(
 
     // Dependencies
     val dependsOn: String,
+    val dependsOnValue: String = "",
 
     // Slider config
     val min: Float,
